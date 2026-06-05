@@ -87,9 +87,11 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
 
-const currentCategory = ref('All');
+const route = useRoute();
+const currentCategory = ref(route.query.category || 'All');
 const hoveredId = ref(null);
 const modalWork = ref(null);
 

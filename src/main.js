@@ -1,5 +1,9 @@
+// src/main.js
 import { createApp } from 'vue'
 import App from './App.vue'
-import './style.css'
+import router from './router' // ★ここが必要です！これがないとrouterが使えません
 
-createApp(App).mount('#app')
+const app = createApp(App)
+
+app.use(router) // ここで「routerを使います」と宣言
+app.mount('#app')
