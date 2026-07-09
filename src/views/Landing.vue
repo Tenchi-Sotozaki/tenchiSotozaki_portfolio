@@ -84,9 +84,9 @@ onMounted(() => {
   const vh = window.innerHeight;
   const placed = [];
 
-  // フォントサイズ80px想定で文字幅を推定（文字数 × 約0.65em）
+  // フォントサイズ80px想定で文字幅を推定（Cinzelの大文字は幅広なので 文字数 × 約0.8em）
   const FONT_PX = Math.min(80, vw * 0.065);
-  const charW   = FONT_PX * 0.65;
+  const charW   = FONT_PX * 0.8;
   const lineH   = FONT_PX * 1.1;
 
   links.value = linkDefs.map((def, i) => {
@@ -204,10 +204,10 @@ onMounted(() => {
 .nav-item {
   position: absolute;
   color: #f5f2ea;
-  font-family: 'Playfair Display', 'Georgia', 'Times New Roman', serif;
+  font-family: 'Cinzel', 'Georgia', 'Times New Roman', serif;
   font-weight: 500;
   font-size: min(80px, 6.5vw);
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
   text-decoration: none;
   line-height: 1;
   opacity: 0;
@@ -219,7 +219,7 @@ onMounted(() => {
 }
 .nav-item:hover {
   color: #c9b492;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-shadow: 0 0 40px rgba(201, 180, 146, 0.35);
 }
 

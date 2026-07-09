@@ -29,7 +29,7 @@
         <div class="modal-inner">
           <div class="modal-video">
             <iframe
-              :src="modalWork.vimeoSrc"
+              :src="modalSrc"
               frameborder="0"
               allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media"
               allowfullscreen
@@ -175,6 +175,13 @@ const setCategory = (category) => {
   hoveredId.value = null; // カテゴリ切り替え時にホバー状態をリセット
 };
 
+// モーダルを開いたら自動再生されるよう autoplay=1 を付与
+const modalSrc = computed(() => {
+  if (!modalWork.value?.vimeoSrc) return '';
+  const src = modalWork.value.vimeoSrc;
+  return src + (src.includes('?') ? '&' : '?') + 'autoplay=1';
+});
+
 const filteredWorks = computed(() => {
   if (currentCategory.value === 'All') return works.value;
   return works.value.filter(work => work.category === currentCategory.value);
@@ -221,7 +228,7 @@ onBeforeUnmount(() => {
 }
 .site-title-link { text-decoration: none; color: inherit; }
 .site-title {
-  font-family: 'Playfair Display', 'Georgia', serif;
+  font-family: 'Cinzel', 'Georgia', serif;
   font-size: 1.15rem;
   font-weight: 500;
   letter-spacing: 0.22em;
@@ -488,7 +495,7 @@ onBeforeUnmount(() => {
   margin: 0 0 10px;
 }
 .modal-info h2 {
-  font-family: 'Playfair Display', 'Georgia', serif;
+  font-family: 'Cinzel', 'Georgia', serif;
   font-size: 1.35rem;
   font-weight: 500;
   letter-spacing: 0.08em;
