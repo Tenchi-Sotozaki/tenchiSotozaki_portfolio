@@ -3,15 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>[PROJECT_TITLE]</title>
+    <title>TENCHI SOTOZAKI — Film / Design Portfolio</title>
 
     <!-- SEO / OGP -->
-    <meta name="description" content="[PROJECT_DESCRIPTION]" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="外崎天地（Tenchi Sotozaki）のポートフォリオ。ミュージックビデオ・映像制作・Webデザイン。KEST STUDIO." />
+    <meta name="theme-color" content="#0d0d0c" />
 
     <!-- OGP (SNS シェア用) -->
     <!-- <meta property="og:title" content="[PROJECT_TITLE]" /> -->
-    <!-- <meta property="og:description" content="[PROJECT_DESCRIPTION]" /> -->
+    <!-- <meta property="og:description" content="外崎天地（Tenchi Sotozaki）のポートフォリオ。ミュージックビデオ・映像制作・Webデザイン。KEST STUDIO." /> -->
     <!-- <meta property="og:image" content="[OGP_IMAGE_URL]" /> -->
     <!-- <meta property="og:url" content="[SITE_URL]" /> -->
 
@@ -20,7 +20,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap"
       rel="stylesheet"
     />
 
@@ -37,14 +37,14 @@
 
       body {
         font-family: 'Helvetica Neue', Arial, sans-serif;
-        background-color: #f7f4ef; /* ペーパー色: 必要に応じて変更 */
-        color: #0c0c0c;
+        background-color: #0d0d0c; /* シネマティック・ダーク */
+        color: #e9e6df;
         line-height: 1.6;
         -webkit-font-smoothing: antialiased;
         overflow-x: hidden;
       }
 
-      ::selection { background: rgba(0, 0, 0, 0.12); }
+      ::selection { background: rgba(201, 180, 146, 0.3); }
 
       #app { min-height: 100vh; }
 
@@ -55,12 +55,12 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: #f7f4ef;
+        background: #0d0d0c;
         z-index: 9999;
         font-family: 'Playfair Display', serif;
-        letter-spacing: 0.05em;
-        font-size: 14px;
-        color: #0c0c0c;
+        letter-spacing: 0.35em;
+        font-size: 13px;
+        color: #e9e6df;
         opacity: 1;
         transition: opacity 0.6s ease;
       }
@@ -75,7 +75,7 @@
   <body>
     <!-- ローディング表示（Vue マウント前） -->
     <div class="app-loading" id="app-loading">
-      [LOADING_TEXT]
+      TENCHI SOTOZAKI
     </div>
 
     <!-- Netlify Forms: フォームを使う場合はコメントを外して name を合わせる -->

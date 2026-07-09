@@ -4,6 +4,10 @@
       <source src="https://www.w3schools.com/html/mov_bbb.mp4" type="video/mp4" />
     </video>
 
+    <!-- シネマティックな質感レイヤー -->
+    <div class="vignette"></div>
+    <div class="grain"></div>
+
     <div class="grid-overlay">
       <div class="v-line" style="left: 25%"></div>
       <div class="v-line" style="left: 50%"></div>
@@ -11,6 +15,15 @@
       <div class="h-line" style="top: 33%"></div>
       <div class="h-line" style="top: 66%"></div>
     </div>
+
+    <!-- レターボックス（開幕の幕） -->
+    <div class="letterbox letterbox-top"></div>
+    <div class="letterbox letterbox-bottom"></div>
+
+    <!-- フレームラベル（四隅の署名） -->
+    <div class="frame-label frame-tl">TENCHI&nbsp;SOTOZAKI</div>
+    <div class="frame-label frame-bl">FILM&nbsp;/&nbsp;DESIGN&nbsp;—&nbsp;PORTFOLIO</div>
+    <div class="frame-label frame-br">KEST&nbsp;STUDIO&nbsp;©2026</div>
 
     <nav class="nav-links">
       <template v-for="(link, index) in links" :key="'nav-'+index">
@@ -42,8 +55,6 @@ const linkDefs = [
   { name: 'WEB DESIGN', path: '/works?category=WebDesign' },
   { name: 'PROFILE',    path: '/profile' },
 ];
-
-const imageDefs = [];
 
 const links  = ref([]);
 
@@ -84,7 +95,8 @@ onMounted(() => {
     const hVh_ = (lineH / vh) * 100;
     const { top, left, rect } = placeLinkNoOverlap(placed, wVw_, hVh_);
     placed.push(rect);
-    return { ...def, top, left, delay: i * 0.15, rotate: (Math.random() * 360 - 180).toFixed(1) };
+    // レターボックスが開き切ってから順に浮かび上がる
+    return { ...def, top, left, delay: 1.0 + i * 0.18, rotate: (Math.random() * 360 - 180).toFixed(1) };
   });
 });
 </script>
@@ -94,71 +106,167 @@ onMounted(() => {
   width: 100vw;
   height: 100vh;
   position: relative;
-  background: #000;
+  background: #0a0a09;
   overflow: hidden;
 }
 
+/* ===== 背景映像：ゆっくり寄っていくケンバーンズ ===== */
 .bg-video {
   position: absolute;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.4; /* 画像を際立たせるため少し暗く */
+  opacity: 0.45;
+  filter: saturate(0.85) contrast(1.06);
+  animation: kenburns 42s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes kenburns {
+  from { transform: scale(1); }
+  to   { transform: scale(1.12); }
 }
 
-/* 画像レイヤー */
-.image-layer {
+/* ===== ビネット（周辺減光）===== */
+.vignette {
   position: absolute;
   inset: 0;
   z-index: 1;
-  pointer-events: none; /* クリックを邪魔しない */
-}
-.gallery-image {
-  position: absolute;
-  object-fit: cover;
-  border: 4px solid #fff;
-  box-shadow: 0 10px 20px rgba(0,0,0,0.5);
-  opacity: 0;
-  animation: fadeInUp 0.6s ease forwards;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at center, transparent 40%, rgba(4, 4, 3, 0.62) 100%),
+    linear-gradient(to top, rgba(4, 4, 3, 0.45), transparent 30%);
 }
 
-.nav-item {
+/* ===== フィルムグレイン ===== */
+.grain {
   position: absolute;
-  color: #fff;
-  font-family: 'Georgia', 'Times New Roman', serif;
-  font-weight: 400;
-  font-size: 3.33rem;
-  text-decoration: none;
-  line-height: 1;
-  opacity: 0;
-  animation: fadeInUp 0.6s ease forwards;
-  transition: color 0.3s ease;
-}
-.nav-item:hover {
-  color: #ff3e00;
-}
-
-@keyframes fadeInUp {
-  from { opacity: 0; transform: rotate(var(--r, 0deg)) translateY(12px); }
-  to   { opacity: 1; transform: rotate(var(--r, 0deg)) translateY(0); }
-}
-.grid-overlay {
-  position: absolute;
-  inset: 0;
+  inset: -100px;
   z-index: 2;
   pointer-events: none;
+  opacity: 0.06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grainShift 0.9s steps(6) infinite;
 }
-.v-line { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,0.15); }
-.h-line { position: absolute; left: 0; right: 0; height: 1px; background: rgba(255,255,255,0.15); }
+@keyframes grainShift {
+  0%   { transform: translate(0, 0); }
+  20%  { transform: translate(-30px, 20px); }
+  40%  { transform: translate(20px, -35px); }
+  60%  { transform: translate(-25px, -15px); }
+  80%  { transform: translate(35px, 25px); }
+  100% { transform: translate(0, 0); }
+}
 
-/* ナビゲーション */
+/* ===== レターボックス（開幕演出）===== */
+.letterbox {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50.5vh;
+  background: #050504;
+  z-index: 6;
+  pointer-events: none;
+}
+.letterbox-top    { top: 0;    transform-origin: top;    animation: curtainOpen 1.4s cubic-bezier(0.76, 0, 0.24, 1) 0.2s forwards; }
+.letterbox-bottom { bottom: 0; transform-origin: bottom; animation: curtainOpen 1.4s cubic-bezier(0.76, 0, 0.24, 1) 0.2s forwards; }
+@keyframes curtainOpen {
+  to { transform: scaleY(0); }
+}
+
+/* ===== フレームラベル ===== */
+.frame-label {
+  position: absolute;
+  z-index: 5;
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 400;
+  letter-spacing: 0.35em;
+  color: rgba(245, 242, 234, 0.6);
+  text-transform: uppercase;
+  opacity: 0;
+  animation: labelIn 1.2s ease 1.6s forwards;
+  pointer-events: none;
+}
+.frame-tl { top: 30px;    left: 34px; }
+.frame-bl { bottom: 28px; left: 34px; }
+.frame-br { bottom: 28px; right: 34px; letter-spacing: 0.25em; }
+@keyframes labelIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== ナビゲーション ===== */
 .nav-links {
   position: absolute;
   inset: 0;
   z-index: 3;
 }
 
+.nav-item {
+  position: absolute;
+  color: #f5f2ea;
+  font-family: 'Playfair Display', 'Georgia', 'Times New Roman', serif;
+  font-weight: 500;
+  font-size: min(80px, 6.5vw);
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  line-height: 1;
+  opacity: 0;
+  animation: fadeInUp 1.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  transition: color 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+              letter-spacing 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+              text-shadow 0.5s ease;
+  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.6);
+}
+.nav-item:hover {
+  color: #c9b492;
+  letter-spacing: 0.05em;
+  text-shadow: 0 0 40px rgba(201, 180, 146, 0.35);
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; filter: blur(10px); transform: rotate(var(--r, 0deg)) translateY(20px); }
+  to   { opacity: 1; filter: blur(0);    transform: rotate(var(--r, 0deg)) translateY(0); }
+}
+
+/* ===== グリッド線（開幕に合わせて描画）===== */
+.grid-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.v-line {
+  position: absolute; top: 0; bottom: 0; width: 1px;
+  background: rgba(255, 255, 255, 0.08);
+  transform: scaleY(0);
+  transform-origin: top;
+  animation: drawV 1.6s cubic-bezier(0.76, 0, 0.24, 1) 0.8s forwards;
+}
+.h-line {
+  position: absolute; left: 0; right: 0; height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: drawH 1.6s cubic-bezier(0.76, 0, 0.24, 1) 1.0s forwards;
+}
+@keyframes drawV { to { transform: scaleY(1); } }
+@keyframes drawH { to { transform: scaleX(1); } }
+
 @media (max-width: 768px) {
-  .nav-item { font-size: 1.67rem; }
+  /* font-sizeはJSの配置計算と同じ min(80px, 6.5vw) のままにして重なりを防ぐ */
+  .frame-label { font-size: 0.55rem; letter-spacing: 0.25em; }
+  .frame-tl { top: 22px; left: 20px; }
+  .frame-bl { bottom: 20px; left: 20px; }
+  .frame-br { bottom: 20px; right: 20px; }
+}
+
+/* モーション控えめ設定への配慮 */
+@media (prefers-reduced-motion: reduce) {
+  .bg-video, .grain { animation: none; }
+  .letterbox { display: none; }
+  .nav-item, .frame-label, .v-line, .h-line {
+    animation-duration: 0.01s;
+    animation-delay: 0s;
+  }
 }
 </style>
