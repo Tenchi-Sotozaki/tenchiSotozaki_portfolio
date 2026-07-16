@@ -1,8 +1,15 @@
 <template>
   <div class="landing-container">
-    <video class="bg-video" autoplay loop muted playsinline>
-      <source src="https://www.w3schools.com/html/mov_bbb.mp4" type="video/mp4" />
-    </video>
+    <!-- Vimeo背景映像（background=1でコントロール非表示・ループ再生） -->
+    <div class="bg-video-wrap">
+      <iframe
+        class="bg-video"
+        src="https://player.vimeo.com/video/1196324981?background=1&autoplay=1&loop=1&muted=1&autopause=0&app_id=58479"
+        frameborder="0"
+        allow="autoplay; fullscreen"
+        title="Background video"
+      ></iframe>
+    </div>
 
     <!-- シネマティックな質感レイヤー -->
     <div class="vignette"></div>
@@ -52,7 +59,8 @@ import { ref, onMounted } from 'vue';
 const linkDefs = [
   { name: 'MV',         path: '/works?category=Movie' },
   { name: 'INSTAGRAM',  path: 'https://www.instagram.com/tenchisotozaki', external: true },
-  { name: 'WEB DESIGN', path: '/works?category=WebDesign' },
+  { name: 'COVER ART',  path: '/works?category=CoverArt' },
+  { name: 'MUSIC',      path: '/works?category=Music' },
   { name: 'PROFILE',    path: '/profile' },
 ];
 
@@ -110,16 +118,28 @@ onMounted(() => {
   overflow: hidden;
 }
 
-/* ===== 背景映像：ゆっくり寄っていくケンバーンズ ===== */
-.bg-video {
+/* ===== 背景映像：Vimeoをフルスクリーンcover配置＋ケンバーンズ ===== */
+.bg-video-wrap {
   position: absolute;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.45;
-  filter: saturate(0.85) contrast(1.06);
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none; /* クリックはナビに通す */
   animation: kenburns 42s ease-in-out infinite alternate;
   will-change: transform;
+}
+.bg-video {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  /* 16:9のiframeを画面いっぱいにcoverさせる */
+  width: 100vw;
+  height: 56.25vw;
+  min-height: 100vh;
+  min-width: 177.78vh;
+  transform: translate(-50%, -50%);
+  border: 0;
+  opacity: 0.45;
+  filter: saturate(0.85) contrast(1.06);
 }
 @keyframes kenburns {
   from { transform: scale(1); }
@@ -262,7 +282,7 @@ onMounted(() => {
 
 /* モーション控えめ設定への配慮 */
 @media (prefers-reduced-motion: reduce) {
-  .bg-video, .grain { animation: none; }
+  .bg-video-wrap, .grain { animation: none; }
   .letterbox { display: none; }
   .nav-item, .frame-label, .v-line, .h-line {
     animation-duration: 0.01s;

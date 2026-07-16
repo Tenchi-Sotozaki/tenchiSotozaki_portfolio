@@ -8,11 +8,11 @@
       </router-link>
       <nav class="nav-menu">
         <ul>
-          <li v-for="cat in categories" :key="cat">
+          <li v-for="cat in categories" :key="cat.key">
             <button
-              @click="setCategory(cat)"
-              :class="{ active: currentCategory === cat }"
-            >{{ cat }}</button>
+              @click="setCategory(cat.key)"
+              :class="{ active: currentCategory === cat.key }"
+            >{{ cat.label }}</button>
           </li>
         </ul>
       </nav>
@@ -26,8 +26,10 @@
     <transition name="modal">
       <div v-if="modalWork" class="modal-overlay" @click.self="modalWork = null">
         <button class="modal-close" @click="modalWork = null" aria-label="閉じる">×</button>
-        <div class="modal-inner">
-          <div class="modal-video">
+        <div class="modal-inner" :class="{ 'is-music': !modalWork.vimeoSrc && modalWork.embedSrc }">
+
+          <!-- Movie: Vimeoプレイヤー -->
+          <div v-if="modalWork.vimeoSrc" class="modal-video">
             <iframe
               :src="modalSrc"
               frameborder="0"
@@ -35,10 +37,31 @@
               allowfullscreen
             ></iframe>
           </div>
+
+          <!-- Music: linkco.re埋め込みプレイヤー -->
+          <div v-else-if="modalWork.embedSrc" class="modal-embed">
+            <iframe
+              :src="modalWork.embedSrc"
+              frameborder="0"
+            ></iframe>
+          </div>
+
+          <!-- Cover art: 拡大表示（ライトボックス） -->
+          <div v-else-if="modalWork.category === 'CoverArt'" class="modal-artwork">
+            <img :src="modalWork.image" :alt="modalWork.title" />
+          </div>
+
           <div class="modal-info">
-            <p class="modal-category">{{ modalWork.category }}</p>
+            <p class="modal-category">{{ catLabel(modalWork.category) }}</p>
             <h2>{{ modalWork.title }}</h2>
             <p class="modal-description">{{ modalWork.description }}</p>
+            <a
+              v-if="modalWork.linkUrl"
+              :href="modalWork.linkUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="modal-link"
+            >LISTEN / STREAM ↗</a>
           </div>
         </div>
       </div>
@@ -46,6 +69,20 @@
 
     <!-- 右側：作品ギャラリー（Main Content） -->
     <main class="gallery-wrapper">
+
+      <!-- Musicカテゴリのアーティストプロフィール -->
+      <section v-if="currentCategory === 'Music'" class="music-profile">
+        <p class="profile-role">Rapper / Beatmaker</p>
+        <h2 class="profile-name">TENCHI</h2>
+        <p class="profile-bio">2019年からShinkaiman名義でRapper／Beatmakerとして活動開始。AbemaTV「RAPSTAR 2024」のSELECTION CYPHER選出を機に、Tenchiへ改名。ビートメイク、映像ディレクションまで自身で手がけ、オリジナリティの追求に重きを置く。現在、初のアルバム制作中。</p>
+        <dl class="profile-meta">
+          <div><dt>活動エリア</dt><dd>函館市 北海道</dd></div>
+          <div><dt>出身地</dt><dd>函館市 北海道</dd></div>
+          <div><dt>生年月日</dt><dd>2002年09月27日</dd></div>
+          <div><dt>活動開始年</dt><dd>2024年</dd></div>
+        </dl>
+      </section>
+
       <transition-group name="fade" tag="div" class="works-grid">
 
         <!-- 作品アイテム -->
@@ -55,10 +92,10 @@
           class="work-item"
           @mouseenter="hoveredId = work.id"
           @mouseleave="hoveredId = null"
-          @click="work.vimeoSrc ? modalWork = work : null"
+          @click="openWork(work)"
         >
-          <!-- サムネイル・動画・説明文を重ねるボックス -->
-          <div class="image-box">
+          <!-- サムネイル・動画・説明文を重ねるボックス（Cover artは1:1表示） -->
+          <div class="image-box" :class="{ 'is-square': work.category === 'CoverArt' }">
 
             <!-- 1. デフォルトの静止画サムネイル -->
             <img
@@ -81,8 +118,9 @@
               <p class="description">{{ work.description }}</p>
             </div>
 
-            <!-- 4. 再生できる作品にはバッジ -->
-            <span v-if="work.vimeoSrc" class="play-badge">▶</span>
+            <!-- 4. 再生できる作品・外部リンク作品にはバッジ -->
+            <span v-if="work.vimeoSrc || work.embedSrc" class="play-badge">▶</span>
+            <span v-else-if="work.linkUrl" class="play-badge link-badge">↗</span>
 
           </div>
 
@@ -91,11 +129,14 @@
               <span class="work-index">{{ String(index + 1).padStart(2, '0') }}</span>
               <h2 class="work-title">{{ work.title }}</h2>
             </div>
-            <span class="work-category">{{ work.category }}</span>
+            <span class="work-category">{{ catLabel(work.category) }}</span>
           </div>
         </article>
 
       </transition-group>
+
+      <!-- 作品がまだないカテゴリ -->
+      <p v-if="filteredWorks.length === 0" class="empty-state">COMING SOON</p>
     </main>
 
   </div>
@@ -110,7 +151,16 @@ const currentCategory = ref(route.query.category || 'All');
 const hoveredId = ref(null);
 const modalWork = ref(null);
 
-const categories = ['All', 'Movie', 'Music', 'WebDesign'];
+const categories = [
+  { key: 'All',       label: 'All' },
+  { key: 'Movie',     label: 'Movie' },
+  { key: 'Music',     label: 'Music' },
+  { key: 'CoverArt',  label: 'Cover Art' },
+  { key: 'WebDesign', label: 'WebDesign' },
+];
+
+// カテゴリキー → 表示名
+const catLabel = (key) => categories.find(c => c.key === key)?.label || key;
 
 // 作品データ（動画URLと説明文を追加）
 const works = ref([
@@ -133,42 +183,91 @@ const works = ref([
     description: 'Directed by: Tenchi Sotozaki / Edit Assistant: Einosuke / Camera Assistant: Ryudai'
   },
   {
-    id: 3,
-    title: 'Hako-Stamp UI',
-    category: 'WebDesign',
-    image: 'https://picsum.photos/seed/3/800/600',
+    id: 8,
+    title: 'Tenchi - 『Negative mind』',
+    category: 'Music',
+    image: 'https://www.tunecore.co.jp/s3pna/tcj-image-production/u120081/r1616630/itd1616630.png',
     videoSrc: null,
     vimeoSrc: null,
-    description: 'UI/UX Design. 函館市内の店舗を回遊させるデジタルスタンプラリー。'
-  },
-  {
-    id: 4,
-    title: 'Night Walk',
-    category: 'Movie',
-    image: 'https://picsum.photos/seed/4/800/600',
-    videoSrc: 'https://www.w3schools.com/html/mov_bbb.mp4',
-    vimeoSrc: null,
-    description: 'Sony FX30を使用し、低照度での美しいノイズ感と色彩を追求。'
-  },
-  {
-    id: 5,
-    title: 'SinotPizza Promo',
-    category: 'Movie',
-    image: 'https://picsum.photos/seed/5/800/600',
-    videoSrc: 'https://www.w3schools.com/html/mov_bbb.mp4',
-    vimeoSrc: null,
-    description: 'SNS向けのショートプロモーション。シズル感とテンポを重視。'
+    embedSrc: 'https://linkco.re/embed/7ESvxD35',
+    linkUrl: 'https://linkco.re/7ESvxD35',
+    description: 'Single (2026)'
   },
   {
     id: 6,
-    title: 'Ambient Flow',
+    title: 'Tenchi Sotozaki - 『Cozy』',
     category: 'Music',
-    image: 'https://picsum.photos/seed/6/800/600',
+    image: 'https://www.tunecore.co.jp/s3pna/tcj-image-production/u120081/r1590997/itd1590997.png',
     videoSrc: null,
     vimeoSrc: null,
-    description: 'Logic Proで制作したアンビエントトラック。空間を彩る音。'
+    embedSrc: 'https://linkco.re/embed/gUPHZVns',
+    linkUrl: 'https://linkco.re/gUPHZVns',
+    description: 'Lofi Beat EP — 5 Songs\nピースフルな気持ちで作った曲を集めました。夕日を眺めながら聞けば最高かなと！'
   },
+  {
+    id: 9,
+    title: 'Tenchi - 『Just another day kara』',
+    category: 'Music',
+    image: 'https://www.tunecore.co.jp/s3pna/tcj-image-production/u120081/r1372908/itd1372908.png',
+    videoSrc: null,
+    vimeoSrc: null,
+    embedSrc: 'https://linkco.re/embed/RuyssYCb',
+    linkUrl: 'https://linkco.re/RuyssYCb',
+    description: 'Single (2025)'
+  },
+  {
+    id: 10,
+    title: 'Tenchi - 『Born to die』',
+    category: 'Music',
+    image: 'https://www.tunecore.co.jp/s3pna/tcj-image-production/u120081/r1310302/itd1310302.png',
+    videoSrc: null,
+    vimeoSrc: null,
+    embedSrc: 'https://linkco.re/embed/nA8rbuyq',
+    linkUrl: 'https://linkco.re/nA8rbuyq',
+    description: 'Single (2025)'
+  },
+  {
+    id: 11,
+    title: 'Tenchi - 『KEEP ON MOVE』',
+    category: 'Music',
+    image: 'https://www.tunecore.co.jp/s3pna/tcj-image-production/u120081/r1266064/itd1266064.png',
+    videoSrc: null,
+    vimeoSrc: null,
+    embedSrc: 'https://linkco.re/embed/QZF31BnS',
+    linkUrl: 'https://linkco.re/QZF31BnS',
+    description: 'Single (2024)'
+  },
+  {
+    id: 7,
+    title: 'Tenchi - 『I\'m back』',
+    category: 'Music',
+    image: 'https://www.tunecore.co.jp/s3pna/tcj-image-production/u120081/r1170660/itd1170660.jpg',
+    videoSrc: null,
+    vimeoSrc: null,
+    embedSrc: 'https://linkco.re/embed/QqF7zHYs',
+    linkUrl: 'https://linkco.re/QqF7zHYs',
+    description: 'Album (2024) — 5 Songs'
+  },
+  // --- Cover art作品はこの形式で追加（imageに画像パス、クリックで拡大表示されます） ---
+  // {
+  //   id: 12,
+  //   title: '作品タイトル',
+  //   category: 'CoverArt',
+  //   image: '/coverart/sample.jpg',  // public/coverart/ に画像を置く場合
+  //   videoSrc: null,
+  //   vimeoSrc: null,
+  //   description: '説明文（クライアント名や年など）'
+  // },
 ]);
+
+// クリック時の挙動: Vimeo/埋め込みプレイヤー/Cover artはモーダル、外部リンクのみなら新規タブ
+const openWork = (work) => {
+  if (work.vimeoSrc || work.embedSrc || work.category === 'CoverArt') {
+    modalWork.value = work;
+  } else if (work.linkUrl) {
+    window.open(work.linkUrl, '_blank', 'noopener');
+  }
+};
 
 const setCategory = (category) => {
   currentCategory.value = category;
@@ -288,6 +387,57 @@ onBeforeUnmount(() => {
   padding: 72px 64px 110px 0;
 }
 
+/* ===== Musicプロフィール ===== */
+.music-profile {
+  max-width: 720px;
+  margin-bottom: 80px;
+  padding-bottom: 56px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.profile-role {
+  font-size: 0.6rem;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: #7d7a73;
+  margin: 0 0 14px;
+}
+.profile-name {
+  font-family: 'Cinzel', 'Georgia', serif;
+  font-size: 2.1rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  color: #f0ede6;
+  margin: 0 0 26px;
+  line-height: 1;
+}
+.profile-bio {
+  font-size: 0.82rem;
+  line-height: 2.1;
+  letter-spacing: 0.05em;
+  color: #b5b1a8;
+  margin: 0 0 36px;
+}
+.profile-meta {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: start;
+  gap: 24px 56px;
+  margin: 0;
+}
+.profile-meta dt {
+  font-size: 0.56rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #57544e;
+  margin: 0 0 10px;
+}
+.profile-meta dd {
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  color: #d9d6cf;
+  margin: 0;
+}
+
 /* 大きく見せる2カラム */
 .works-grid {
   position: relative;
@@ -310,6 +460,10 @@ onBeforeUnmount(() => {
   margin-bottom: 18px;
   background-color: #161614;
   overflow: hidden;
+}
+/* Cover artは正方形で見せる */
+.image-box.is-square {
+  aspect-ratio: 1 / 1;
 }
 
 /* 静止画サムネイル：ホバーでゆっくり寄る */
@@ -393,6 +547,10 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
   background: rgba(6, 6, 5, 0.35);
   backdrop-filter: blur(4px);
+}
+.link-badge {
+  font-size: 0.85rem;
+  padding-left: 0;
 }
 
 /* ===== キャプション ===== */
@@ -510,6 +668,67 @@ onBeforeUnmount(() => {
   line-height: 1.8;
   letter-spacing: 0.04em;
 }
+.modal-link {
+  display: inline-block;
+  margin-top: 22px;
+  font-size: 0.62rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #c9b492;
+  text-decoration: none;
+  border: 1px solid rgba(201, 180, 146, 0.4);
+  padding: 12px 22px;
+  transition: background 0.4s ease, color 0.4s ease, border-color 0.4s ease;
+}
+.modal-link:hover {
+  background: #c9b492;
+  border-color: #c9b492;
+  color: #0d0d0c;
+}
+
+/* ===== Musicモーダル（縦型プレイヤー + 情報の2カラム）===== */
+.modal-inner.is-music {
+  display: flex;
+  gap: 48px;
+  align-items: flex-start;
+  max-width: 860px;
+}
+.modal-embed {
+  flex: 0 0 340px;
+  height: 600px;
+  background: #000;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
+}
+.modal-embed iframe {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.modal-inner.is-music .modal-info {
+  margin-top: 8px;
+  flex: 1;
+}
+
+/* ===== Cover artライトボックス ===== */
+.modal-artwork {
+  display: flex;
+  justify-content: center;
+}
+.modal-artwork img {
+  max-width: 100%;
+  max-height: 72vh;
+  display: block;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
+}
+
+/* ===== 空カテゴリ ===== */
+.empty-state {
+  font-family: 'Cinzel', 'Georgia', serif;
+  font-size: 0.85rem;
+  letter-spacing: 0.4em;
+  color: #57544e;
+  margin: 40px 0 0;
+}
 
 /* モーダルの出入り */
 .modal-enter-active { transition: opacity 0.5s ease; }
@@ -551,6 +770,12 @@ onBeforeUnmount(() => {
     margin-top: 4px;
   }
   .footer-info { display: none; }
+  .music-profile { margin-bottom: 48px; padding-bottom: 36px; }
+  .profile-name { font-size: 1.5rem; }
+  .profile-meta { grid-template-columns: repeat(2, auto); gap: 20px 40px; }
+  .modal-overlay { overflow-y: auto; align-items: flex-start; }
+  .modal-inner.is-music { flex-direction: column; gap: 28px; margin-top: 40px; }
+  .modal-embed { flex: none; width: 100%; max-width: 340px; height: 560px; margin: 0 auto; }
   .gallery-wrapper { margin-left: 0; padding: 28px 20px 80px; }
   .works-grid { grid-template-columns: 1fr; gap: 48px 20px; }
   .fade-leave-active { width: 100%; }
