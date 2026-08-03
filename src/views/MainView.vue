@@ -26,10 +26,10 @@
     <transition name="modal">
       <div v-if="modalWork" class="modal-overlay" @click.self="modalWork = null">
         <button class="modal-close" @click="modalWork = null" aria-label="閉じる">×</button>
-        <div class="modal-inner" :class="{ 'is-music': !modalWork.vimeoSrc && modalWork.embedSrc }">
+        <div class="modal-inner" :class="{ 'is-music': !modalWork.vimeoSrc && !modalWork.youtubeSrc && modalWork.embedSrc }">
 
-          <!-- Movie: Vimeoプレイヤー -->
-          <div v-if="modalWork.vimeoSrc" class="modal-video">
+          <!-- Movie: Vimeo / YouTube プレイヤー -->
+          <div v-if="modalWork.vimeoSrc || modalWork.youtubeSrc" class="modal-video">
             <iframe
               :src="modalSrc"
               frameborder="0"
@@ -61,7 +61,7 @@
               target="_blank"
               rel="noopener noreferrer"
               class="modal-link"
-            >LISTEN / STREAM ↗</a>
+            >{{ modalWork.youtubeSrc ? 'WATCH ON YOUTUBE ↗' : 'LISTEN / STREAM ↗' }}</a>
           </div>
         </div>
       </div>
@@ -119,7 +119,7 @@
             </div>
 
             <!-- 4. 再生できる作品・外部リンク作品にはバッジ -->
-            <span v-if="work.vimeoSrc || work.embedSrc" class="play-badge">▶</span>
+            <span v-if="work.vimeoSrc || work.youtubeSrc || work.embedSrc" class="play-badge">▶</span>
             <span v-else-if="work.linkUrl" class="play-badge link-badge">↗</span>
 
           </div>
@@ -180,7 +180,40 @@ const works = ref([
     image: 'https://vumbnail.com/1196324981.jpg',
     videoSrc: null,
     vimeoSrc: 'https://player.vimeo.com/video/1196324981?title=0&byline=0&portrait=0&badge=0&autopause=0&player_id=0&app_id=58479',
-    description: 'Directed by: Tenchi Sotozaki / Edit Assistant: Einosuke / Camera Assistant: Ryudai'
+    description: 'Director & Editor: Tenchi Sotozaki / Edit Assistant: Einosuke / Camera Assistant: Ryudai'
+  },
+  {
+    id: 3,
+    title: 'Fei_ - アイデンティティクライシス',
+    category: 'Movie',
+    image: 'https://i.ytimg.com/vi/Wg6fRlkVMqE/maxresdefault.jpg',
+    videoSrc: null,
+    vimeoSrc: null,
+    youtubeSrc: 'https://www.youtube.com/embed/Wg6fRlkVMqE?rel=0&modestbranding=1&playsinline=1',
+    linkUrl: 'https://youtu.be/Wg6fRlkVMqE',
+    description: 'Director & Editor: Tenchi Sotozaki / Camera Assistant: Einosuke'
+  },
+  {
+    id: 4,
+    title: 'Sunroof',
+    category: 'Movie',
+    image: 'https://i.ytimg.com/vi/nXLDTqrpgks/maxresdefault.jpg',
+    videoSrc: null,
+    vimeoSrc: null,
+    youtubeSrc: 'https://www.youtube.com/embed/nXLDTqrpgks?rel=0&modestbranding=1&playsinline=1',
+    linkUrl: 'https://youtu.be/nXLDTqrpgks',
+    description: 'Director & Editor: Einosuke & Tenchi Sotozaki'
+  },
+  {
+    id: 5,
+    title: 'そらたかく',
+    category: 'Movie',
+    image: 'https://i.ytimg.com/vi/tYqcskIdluk/maxresdefault.jpg',
+    videoSrc: null,
+    vimeoSrc: null,
+    youtubeSrc: 'https://www.youtube.com/embed/tYqcskIdluk?rel=0&modestbranding=1&playsinline=1',
+    linkUrl: 'https://youtu.be/tYqcskIdluk',
+    description: 'Director & Editor: Tenchi Sotozaki / Camera Assistant: Einosuke'
   },
   {
     id: 8,
@@ -262,7 +295,7 @@ const works = ref([
 
 // クリック時の挙動: Vimeo/埋め込みプレイヤー/Cover artはモーダル、外部リンクのみなら新規タブ
 const openWork = (work) => {
-  if (work.vimeoSrc || work.embedSrc || work.category === 'CoverArt') {
+  if (work.vimeoSrc || work.youtubeSrc || work.embedSrc || work.category === 'CoverArt') {
     modalWork.value = work;
   } else if (work.linkUrl) {
     window.open(work.linkUrl, '_blank', 'noopener');
@@ -276,8 +309,8 @@ const setCategory = (category) => {
 
 // モーダルを開いたら自動再生されるよう autoplay=1 を付与
 const modalSrc = computed(() => {
-  if (!modalWork.value?.vimeoSrc) return '';
-  const src = modalWork.value.vimeoSrc;
+  const src = modalWork.value?.vimeoSrc || modalWork.value?.youtubeSrc;
+  if (!src) return '';
   return src + (src.includes('?') ? '&' : '?') + 'autoplay=1';
 });
 
