@@ -336,6 +336,15 @@ const works = ref([
     vimeoSrc: null,
     description: 'Artwork: Tenchi Sotozaki / 2024'
   },
+  {
+    id: 18,
+    title: 'Lisky Arts - 『Not Afraid』',
+    category: 'CoverArt',
+    image: '/coverart/not-afraid.jpg',
+    videoSrc: null,
+    vimeoSrc: null,
+    description: 'Artwork: Tenchi Sotozaki / 2025'
+  },
 ]);
 
 // クリック時の挙動: Vimeo/埋め込みプレイヤー/Cover artはモーダル、外部リンクのみなら新規タブ
