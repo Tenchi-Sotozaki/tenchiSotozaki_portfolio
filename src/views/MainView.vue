@@ -12,20 +12,23 @@
             <button
               @click="setCategory(cat.key)"
               :class="{ active: currentCategory === cat.key }"
-            >{{ cat.label }}</button>
+            >{{ catLabel(cat.key) }}</button>
           </li>
         </ul>
       </nav>
+      <div class="sidebar-lang">
+        <LangSwitch />
+      </div>
       <div class="footer-info">
-        <p>KEST STUDIO</p>
-        <p class="footer-copy">©2026</p>
+        <p>{{ t('common.studio') }}</p>
+        <p class="footer-copy">{{ t('common.copyright') }}</p>
       </div>
     </aside>
 
     <!-- Vimeoモーダル -->
     <transition name="modal">
       <div v-if="modalWork" class="modal-overlay" @click.self="modalWork = null">
-        <button class="modal-close" @click="modalWork = null" aria-label="閉じる">×</button>
+        <button class="modal-close" @click="modalWork = null" :aria-label="t('common.close')">×</button>
         <div class="modal-inner" :class="{ 'is-music': !modalWork.vimeoSrc && !modalWork.youtubeSrc && modalWork.embedSrc }">
 
           <!-- Movie: Vimeo / YouTube プレイヤー -->
@@ -54,14 +57,14 @@
           <div class="modal-info">
             <p class="modal-category">{{ catLabel(modalWork.category) }}</p>
             <h2>{{ modalWork.title }}</h2>
-            <p class="modal-description">{{ modalWork.description }}</p>
+            <p class="modal-description">{{ tv(modalWork.description) }}</p>
             <a
               v-if="modalWork.linkUrl"
               :href="modalWork.linkUrl"
               target="_blank"
               rel="noopener noreferrer"
               class="modal-link"
-            >{{ modalWork.youtubeSrc ? 'WATCH ON YOUTUBE ↗' : 'LISTEN / STREAM ↗' }}</a>
+            >{{ modalWork.youtubeSrc ? t('works.watchOnYoutube') : t('works.listenStream') }}</a>
           </div>
         </div>
       </div>
@@ -72,14 +75,14 @@
 
       <!-- Musicカテゴリのアーティストプロフィール -->
       <section v-if="currentCategory === 'Music'" class="music-profile">
-        <p class="profile-role">Rapper / Beatmaker</p>
-        <h2 class="profile-name">TENCHI</h2>
-        <p class="profile-bio">2019年からShinkaiman名義でRapper／Beatmakerとして活動開始。AbemaTV「RAPSTAR 2024」のSELECTION CYPHER選出を機に、Tenchiへ改名。ビートメイク、映像ディレクションまで自身で手がけ、オリジナリティの追求に重きを置く。現在、初のアルバム制作中。</p>
+        <p class="profile-role">{{ t('works.artist.role') }}</p>
+        <h2 class="profile-name">{{ t('works.artist.name') }}</h2>
+        <p class="profile-bio">{{ t('works.artist.bio') }}</p>
         <dl class="profile-meta">
-          <div><dt>活動エリア</dt><dd>函館市 北海道</dd></div>
-          <div><dt>出身地</dt><dd>函館市 北海道</dd></div>
-          <div><dt>生年月日</dt><dd>2002年09月27日</dd></div>
-          <div><dt>活動開始年</dt><dd>2024年</dd></div>
+          <div><dt>{{ t('works.artist.metaAreaLabel') }}</dt><dd>{{ t('works.artist.metaAreaValue') }}</dd></div>
+          <div><dt>{{ t('works.artist.metaOriginLabel') }}</dt><dd>{{ t('works.artist.metaOriginValue') }}</dd></div>
+          <div><dt>{{ t('works.artist.metaBirthLabel') }}</dt><dd>{{ t('works.artist.metaBirthValue') }}</dd></div>
+          <div><dt>{{ t('works.artist.metaSinceLabel') }}</dt><dd>{{ t('works.artist.metaSinceValue') }}</dd></div>
         </dl>
       </section>
 
@@ -115,7 +118,7 @@
 
             <!-- 3. ホバー時に浮かび上がる説明文（下からのグラデーション） -->
             <div class="hover-overlay" :class="{ 'is-active': hoveredId === work.id }">
-              <p class="description">{{ work.description }}</p>
+              <p class="description">{{ tv(work.description) }}</p>
             </div>
 
             <!-- 4. 再生できる作品・外部リンク作品にはバッジ -->
@@ -136,7 +139,7 @@
       </transition-group>
 
       <!-- 作品がまだないカテゴリ -->
-      <p v-if="filteredWorks.length === 0" class="empty-state">COMING SOON</p>
+      <p v-if="filteredWorks.length === 0" class="empty-state">{{ t('works.empty') }}</p>
     </main>
 
   </div>
@@ -145,22 +148,25 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useRoute } from 'vue-router';
+import { t, tv } from '../i18n';
+import LangSwitch from '../components/LangSwitch.vue';
 
 const route = useRoute();
 const currentCategory = ref(route.query.category || 'All');
 const hoveredId = ref(null);
 const modalWork = ref(null);
 
+// 表示名は src/locales.js の works.categories から引きます
 const categories = [
-  { key: 'All',       label: 'All' },
-  { key: 'Movie',     label: 'Movie' },
-  { key: 'Music',     label: 'Music' },
-  { key: 'CoverArt',  label: 'Cover Art' },
-  { key: 'WebDesign', label: 'WebDesign' },
+  { key: 'All' },
+  { key: 'Movie' },
+  { key: 'Music' },
+  { key: 'CoverArt' },
+  { key: 'WebDesign' },
 ];
 
-// カテゴリキー → 表示名
-const catLabel = (key) => categories.find(c => c.key === key)?.label || key;
+// カテゴリキー → 表示名（辞書から引く）
+const catLabel = (key) => t('works.categories.' + key);
 
 // 作品データ（動画URLと説明文を追加）
 const works = ref([
@@ -204,6 +210,17 @@ const works = ref([
     linkUrl: 'https://youtu.be/nXLDTqrpgks',
     description: 'Director & Editor: Einosuke & Tenchi Sotozaki'
   },
+  {
+    id: 19,
+    title: 'Sato Yagami - Goin\' Harder',
+    category: 'Movie',
+    image: 'https://i.ytimg.com/vi/hzZbQwQEOpI/maxresdefault.jpg',
+    videoSrc: null,
+    vimeoSrc: null,
+    youtubeSrc: 'https://www.youtube.com/embed/hzZbQwQEOpI?rel=0&modestbranding=1&playsinline=1',
+    linkUrl: 'https://youtu.be/hzZbQwQEOpI',
+    description: 'Director & Editor: Einosuke & Tenchi Sotozaki'
+  },
   // {
   //   id: 5,
   //   title: 'そらたかく',
@@ -235,7 +252,10 @@ const works = ref([
     vimeoSrc: null,
     embedSrc: 'https://linkco.re/embed/gUPHZVns',
     linkUrl: 'https://linkco.re/gUPHZVns',
-    description: 'Lofi Beat EP — 5 Songs\nピースフルな気持ちで作った曲を集めました。夕日を眺めながら聞けば最高かなと！'
+    description: {
+      ja: 'Lofi Beat EP — 5 Songs\nピースフルな気持ちで作った曲を集めました。夕日を眺めながら聞けば最高かなと！',
+      en: 'Lofi Beat EP — 5 Songs\nA set of tracks made in a peaceful frame of mind. Best played while watching the sun go down.'
+    }
   },
   {
     id: 9,
@@ -457,8 +477,12 @@ onBeforeUnmount(() => {
 }
 .nav-menu button.active::before { width: 18px; }
 
-.footer-info {
+.sidebar-lang {
   margin-top: auto;
+  padding-top: 28px;
+}
+.footer-info {
+  margin-top: 20px;
   font-size: 0.62rem;
   letter-spacing: 0.28em;
   color: #57544e;
@@ -857,6 +881,13 @@ onBeforeUnmount(() => {
     margin-top: 4px;
   }
   .footer-info { display: none; }
+  .sidebar-lang {
+    position: absolute;
+    top: 40px;
+    right: 24px;
+    margin-top: 0;
+    padding-top: 0;
+  }
   .music-profile { margin-bottom: 48px; padding-bottom: 36px; }
   .profile-name { font-size: 1.5rem; }
   .profile-meta { grid-template-columns: repeat(2, auto); gap: 20px 40px; }

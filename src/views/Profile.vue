@@ -6,64 +6,45 @@
 
     <!-- ヘッダー -->
     <header class="page-header">
-      <router-link to="/" class="header-title">TENCHI SOTOZAKI</router-link>
-      <router-link to="/works" class="header-link">WORKS →</router-link>
+      <router-link to="/" class="header-title">{{ t('common.siteTitle') }}</router-link>
+      <div class="header-right">
+        <router-link to="/works" class="header-link">{{ t('profile.headerLink') }}</router-link>
+        <LangSwitch />
+      </div>
     </header>
 
     <main class="profile-main">
 
       <!-- ① 自己紹介 -->
       <section class="section">
-        <p class="section-index">01 — About</p>
-        <h1 class="profile-heading">TENCHI<br />SOTOZAKI</h1>
-        <p class="profile-kana">外崎 天地</p>
+        <p class="section-index">{{ t('profile.aboutIndex') }}</p>
+        <h1 class="profile-heading">{{ t('profile.heading') }}</h1>
+        <p class="profile-kana">{{ t('profile.subheading') }}</p>
         <div class="profile-text">
-          <p>2002年生まれ、北海道函館市を拠点に活動する映像ディレクター / クリエイター。ミュージックビデオのディレクション・撮影・編集を軸に、Webデザイン、音楽制作まで領域を横断して手がける。</p>
-          <p>企画から撮影、編集、仕上げまでを一人で完結できることを強みに、ジャンルの境界を引かず「作りたい画」をまっすぐ形にすることを大切にしている。</p>
+          <p>{{ t('profile.bio1') }}</p>
+          <p>{{ t('profile.bio2') }}</p>
         </div>
         <dl class="profile-meta">
-          <div><dt>拠点</dt><dd>函館市 北海道</dd></div>
-          <div><dt>生年</dt><dd>2002年</dd></div>
-          <div><dt>Studio</dt><dd>KEST STUDIO</dd></div>
+          <div><dt>{{ t('profile.metaBaseLabel') }}</dt><dd>{{ t('profile.metaBaseValue') }}</dd></div>
+          <div><dt>{{ t('profile.metaBornLabel') }}</dt><dd>{{ t('profile.metaBornValue') }}</dd></div>
+          <div><dt>{{ t('profile.metaStudioLabel') }}</dt><dd>{{ t('profile.metaStudioValue') }}</dd></div>
         </dl>
       </section>
 
       <!-- ② やっている活動 -->
       <section class="section">
-        <p class="section-index">02 — Activities</p>
+        <p class="section-index">{{ t('profile.activitiesIndex') }}</p>
 
-        <router-link to="/works?category=Movie" class="activity">
-          <span class="activity-no">Ⅰ</span>
+        <router-link
+          v-for="act in activities"
+          :key="act.no"
+          :to="act.to"
+          class="activity"
+        >
+          <span class="activity-no">{{ act.no }}</span>
           <div class="activity-body">
-            <h2 class="activity-title">FILM / MV DIRECTION</h2>
-            <p class="activity-desc">ミュージックビデオを中心に、ディレクション・撮影・編集までワンストップで制作。アーティストの世界観を軸にした映像表現を追求している。</p>
-          </div>
-          <span class="activity-arrow">→</span>
-        </router-link>
-
-        <router-link to="/works?category=WebDesign" class="activity">
-          <span class="activity-no">Ⅱ</span>
-          <div class="activity-body">
-            <h2 class="activity-title">WEB DESIGN</h2>
-            <p class="activity-desc">UI/UXデザイン。函館市内の店舗を回遊させるデジタルスタンプラリー「Hako-Stamp」などを手がける。</p>
-          </div>
-          <span class="activity-arrow">→</span>
-        </router-link>
-
-        <router-link to="/works?category=CoverArt" class="activity">
-          <span class="activity-no">Ⅲ</span>
-          <div class="activity-body">
-            <h2 class="activity-title">COVER ART</h2>
-            <p class="activity-desc">音楽リリースのジャケットをはじめとするアートワークのデザイン。音の世界観をビジュアルに落とし込む。</p>
-          </div>
-          <span class="activity-arrow">→</span>
-        </router-link>
-
-        <router-link to="/works?category=Music" class="activity">
-          <span class="activity-no">Ⅳ</span>
-          <div class="activity-body">
-            <h2 class="activity-title">MUSIC</h2>
-            <p class="activity-desc">2019年よりShinkaiman名義でRapper / Beatmakerとして活動開始。AbemaTV「RAPSTAR 2024」SELECTION CYPHER選出を機にTenchiへ改名。Tenchi Sotozaki名義ではLofi beatsも制作している。</p>
+            <h2 class="activity-title">{{ t(act.titleKey) }}</h2>
+            <p class="activity-desc">{{ t(act.descKey) }}</p>
           </div>
           <span class="activity-arrow">→</span>
         </router-link>
@@ -72,13 +53,22 @@
     </main>
 
     <footer class="page-footer">
-      <p>KEST STUDIO ©2026</p>
+      <p>{{ t('common.studio') }} {{ t('common.copyright') }}</p>
     </footer>
 
   </div>
 </template>
 
 <script setup>
+import { t } from '../i18n';
+import LangSwitch from '../components/LangSwitch.vue';
+
+const activities = [
+  { no: 'Ⅰ', to: '/works?category=Movie',     titleKey: 'profile.act1Title', descKey: 'profile.act1Desc' },
+  { no: 'Ⅱ', to: '/works?category=WebDesign', titleKey: 'profile.act2Title', descKey: 'profile.act2Desc' },
+  { no: 'Ⅲ', to: '/works?category=CoverArt',  titleKey: 'profile.act3Title', descKey: 'profile.act3Desc' },
+  { no: 'Ⅳ', to: '/works?category=Music',     titleKey: 'profile.act4Title', descKey: 'profile.act4Desc' },
+];
 </script>
 
 <style scoped>
@@ -120,6 +110,11 @@
   transition: opacity 0.4s ease;
 }
 .header-title:hover { opacity: 0.6; }
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
 .header-link {
   font-size: 0.62rem;
   letter-spacing: 0.3em;
@@ -167,6 +162,8 @@
   line-height: 1.25;
   color: #f0ede6;
   margin: 0 0 14px;
+  /* 辞書側の改行（\n）をそのまま反映させる */
+  white-space: pre-line;
 }
 .profile-kana {
   font-size: 0.72rem;
@@ -271,6 +268,7 @@
 /* ===== レスポンシブ ===== */
 @media (max-width: 768px) {
   .page-header { padding: 24px 20px; }
+  .header-right { gap: 16px; }
   .profile-main { padding: 40px 20px 90px; }
   .section { margin-bottom: 80px; }
   .profile-meta { grid-template-columns: repeat(2, auto); gap: 20px 40px; }

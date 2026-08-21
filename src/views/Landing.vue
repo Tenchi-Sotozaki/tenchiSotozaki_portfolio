@@ -32,6 +32,11 @@
     <div class="frame-label frame-bl">FILM&nbsp;/&nbsp;DESIGN&nbsp;—&nbsp;PORTFOLIO</div>
     <div class="frame-label frame-br">KEST&nbsp;STUDIO&nbsp;©2026</div>
 
+    <!-- 言語切り替え（右上）: frame-label は pointer-events:none なので別クラスにしています -->
+    <div class="lang-corner">
+      <LangSwitch />
+    </div>
+
     <nav class="nav-links">
       <template v-for="(link, index) in links" :key="'nav-'+index">
         <a
@@ -55,6 +60,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue';
+import LangSwitch from '../components/LangSwitch.vue';
 
 const linkDefs = [
   { name: 'MV',         path: '/works?category=Movie' },
@@ -207,6 +213,14 @@ onMounted(() => {
   pointer-events: none;
 }
 .frame-tl { top: 30px;    left: 34px; }
+.lang-corner {
+  position: absolute;
+  top: 26px;
+  right: 34px;
+  z-index: 7;              /* レターボックス(6)より前面 */
+  opacity: 0;
+  animation: labelIn 1.2s ease 1.6s forwards;
+}
 .frame-bl { bottom: 28px; left: 34px; }
 .frame-br { bottom: 28px; right: 34px; letter-spacing: 0.25em; }
 @keyframes labelIn {
@@ -278,13 +292,14 @@ onMounted(() => {
   .frame-tl { top: 22px; left: 20px; }
   .frame-bl { bottom: 20px; left: 20px; }
   .frame-br { bottom: 20px; right: 20px; }
+  .lang-corner { top: 18px; right: 20px; }
 }
 
 /* モーション控えめ設定への配慮 */
 @media (prefers-reduced-motion: reduce) {
   .bg-video-wrap, .grain { animation: none; }
   .letterbox { display: none; }
-  .nav-item, .frame-label, .v-line, .h-line {
+  .nav-item, .frame-label, .lang-corner, .v-line, .h-line {
     animation-duration: 0.01s;
     animation-delay: 0s;
   }
