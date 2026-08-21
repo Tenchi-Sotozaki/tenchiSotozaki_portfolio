@@ -22,6 +22,18 @@ export const messages = {
       langLabel: '表示言語',
     },
 
+    // ランディングページ（この画面だけ、日本語はひらがな＋手書き風フォント）
+    landing: {
+      nav: {
+        movie:     'エイゾウ',
+        instagram: 'インスタグラム',
+        coverArt:  'ジャケット',
+        music:     'オンガク',
+        profile:   'ジコショウカイ',
+      },
+      corner: 'カドヒット',
+    },
+
 
     // 作品一覧ページ
     works: {
@@ -93,6 +105,17 @@ export const messages = {
       copyright: '©2026',
       close: 'Close',
       langLabel: 'Language',
+    },
+
+    landing: {
+      nav: {
+        movie:     'MV',
+        instagram: 'INSTAGRAM',
+        coverArt:  'COVER ART',
+        music:     'MUSIC',
+        profile:   'PROFILE',
+      },
+      corner: 'CORNER HITS',
     },
 
 

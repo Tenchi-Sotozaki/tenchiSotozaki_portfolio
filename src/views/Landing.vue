@@ -1,5 +1,5 @@
 <template>
-  <div class="landing-container">
+  <div class="landing-container" :class="{ 'is-ja': locale === 'ja' }">
     <!-- Vimeo背景映像（background=1でコントロール非表示・ループ再生） -->
     <div class="bg-video-wrap">
       <iframe
@@ -27,6 +27,9 @@
     <div class="letterbox letterbox-top"></div>
     <div class="letterbox letterbox-bottom"></div>
 
+    <!-- コーナーヒット時の閃光 -->
+    <div class="corner-flash" :class="{ 'is-on': flashing }"></div>
+
     <!-- フレームラベル（四隅の署名） -->
     <div class="frame-label frame-tl">TENCHI&nbsp;SOTOZAKI</div>
     <div class="frame-label frame-bl">FILM&nbsp;/&nbsp;DESIGN&nbsp;—&nbsp;PORTFOLIO</div>
@@ -37,81 +40,306 @@
       <LangSwitch />
     </div>
 
-    <nav class="nav-links">
-      <template v-for="(link, index) in links" :key="'nav-'+index">
+    <!-- コーナーヒットのカウンター（1回以上当たってから出現） -->
+    <transition name="counter">
+      <div v-if="cornerHits > 0" class="corner-counter">
+        {{ t('landing.corner') }}&nbsp;&nbsp;{{ String(cornerHits).padStart(2, '0') }}
+      </div>
+    </transition>
+
+    <!-- 漂うナビゲーション -->
+    <nav class="nav-links" ref="stageEl">
+      <template v-for="(link, index) in links" :key="link.key">
         <a
           v-if="link.external"
+          :ref="(el) => setItemEl(index, el)"
           :href="link.path"
           target="_blank"
           rel="noopener noreferrer"
           class="nav-item"
-          :style="{ top: link.top + '%', left: link.left + '%', animationDelay: link.delay + 's', '--r': link.rotate + 'deg' }"
-        >{{ link.name }}</a>
+          :style="{ animationDelay: (1.0 + index * 0.18) + 's' }"
+          @mouseenter="hold(index, true)"
+          @mouseleave="hold(index, false)"
+        >{{ t(link.labelKey) }}</a>
         <router-link
           v-else
+          :ref="(el) => setItemEl(index, el)"
           :to="link.path"
           class="nav-item"
-          :style="{ top: link.top + '%', left: link.left + '%', animationDelay: link.delay + 's', '--r': link.rotate + 'deg' }"
-        >{{ link.name }}</router-link>
+          :style="{ animationDelay: (1.0 + index * 0.18) + 's' }"
+          @mouseenter="hold(index, true)"
+          @mouseleave="hold(index, false)"
+        >{{ t(link.labelKey) }}</router-link>
       </template>
     </nav>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
+import { t, locale } from '../i18n';
 import LangSwitch from '../components/LangSwitch.vue';
 
-const linkDefs = [
-  { name: 'MV',         path: '/works?category=Movie' },
-  { name: 'INSTAGRAM',  path: 'https://www.instagram.com/tenchisotozaki', external: true },
-  { name: 'COVER ART',  path: '/works?category=CoverArt' },
-  { name: 'MUSIC',      path: '/works?category=Music' },
-  { name: 'PROFILE',    path: '/profile' },
-];
+// ------------------------------------------------------------
+// ナビゲーション定義
+// ------------------------------------------------------------
+const links = ref([
+  { key: 'movie',     labelKey: 'landing.nav.movie',     path: '/works?category=Movie' },
+  { key: 'instagram', labelKey: 'landing.nav.instagram', path: 'https://www.instagram.com/tenchisotozaki', external: true },
+  { key: 'coverArt',  labelKey: 'landing.nav.coverArt',  path: '/works?category=CoverArt' },
+  { key: 'music',     labelKey: 'landing.nav.music',     path: '/works?category=Music' },
+  { key: 'profile',   labelKey: 'landing.nav.profile',   path: '/profile' },
+]);
 
-const links  = ref([]);
+// ------------------------------------------------------------
+// DVDスクリーンセーバー風の物理演算
+//   - 壁で反射、文字同士も弾性衝突
+//   - 跳ね返るたびに色が変わる
+//   - 四隅にぴったり当たるとカウンターが上がる（これがゲーム部分）
+// ------------------------------------------------------------
+const stageEl = ref(null);
+const cornerHits = ref(0);
+const flashing = ref(false);
 
-// 2矩形が重なっているか（vw/vh単位）
-const overlaps = (a, b) =>
-  a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+// くすませた低彩度の6色。跳ね返るたびにこの順で送っていく
+const PALETTE = ['#efe9dd', '#c9b492', '#a49b8c', '#7e8b87', '#ab9382', '#8b8695'];
+const SPEED_MIN = 65;          // px / 秒
+const SPEED_MAX = 145;
+const CORNER_WINDOW = 160;     // 縦横の反射がこのms以内に起きたら「コーナー」とみなす
+const JITTER = 0.10;           // 反射のたびに進行方向へ加える揺らぎ（ラジアン, 約±6°）
+const MIN_AXIS = 0.14;         // 壁と平行に近い角度で固まらないための下限（約8°）
 
-// 衝突しない座標を最大tryLimit回試行して返す
-const placeLinkNoOverlap = (placed, wVw, hVh, margin = 2) => {
-  const maxLeft = 100 - wVw - 2;
-  const maxTop  = 100 - hVh - 2;
-  for (let i = 0; i < 200; i++) {
-    const l = Math.random() * maxLeft;
-    const t = Math.random() * maxTop;
-    const rect = { l: l - margin, r: l + wVw + margin, t: t - margin, b: t + hVh + margin };
-    if (!placed.some(p => overlaps(p, rect)))
-      return { top: t, left: l, rect };
-  }
-  // フォールバック：最終試行値をそのまま返す
-  const l = Math.random() * maxLeft;
-  const t = Math.random() * maxTop;
-  return { top: t, left: l, rect: { l, r: l + wVw, t, b: t + hVh } };
+const els = [];                // DOM要素（非リアクティブ）
+const bodies = [];             // 物理状態（非リアクティブ：60fpsで書き換えるため）
+let rafId = null;
+let lastTime = 0;
+let stageW = 0;
+let stageH = 0;
+let flashTimer = null;
+
+const reducedMotion = () =>
+  typeof window !== 'undefined' &&
+  window.matchMedia &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// router-link はコンポーネントなので $el から実DOMを取り出す
+const setItemEl = (i, el) => {
+  els[i] = el && el.$el ? el.$el : el;
 };
 
-onMounted(() => {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const placed = [];
+const rand = (min, max) => min + Math.random() * (max - min);
 
-  // フォントサイズ80px想定で文字幅を推定（Cinzelの大文字は幅広なので 文字数 × 約0.8em）
-  const FONT_PX = Math.min(80, vw * 0.065);
-  const charW   = FONT_PX * 0.8;
-  const lineH   = FONT_PX * 1.1;
+// --- 初期配置：互いに重ならない位置を探す ---
+const layout = () => {
+  const stage = stageEl.value;
+  if (!stage) return;
+  stageW = stage.clientWidth;
+  stageH = stage.clientHeight;
 
-  links.value = linkDefs.map((def, i) => {
-    const wPx  = def.name.length * charW;
-    const wVw_ = (wPx / vw) * 100;
-    const hVh_ = (lineH / vh) * 100;
-    const { top, left, rect } = placeLinkNoOverlap(placed, wVw_, hVh_);
-    placed.push(rect);
-    // レターボックスが開き切ってから順に浮かび上がる
-    return { ...def, top, left, delay: 1.0 + i * 0.18, rotate: (Math.random() * 360 - 180).toFixed(1) };
-  });
+  bodies.length = 0;
+  for (let i = 0; i < links.value.length; i++) {
+    const el = els[i];
+    if (!el) continue;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const maxX = Math.max(0, stageW - w);
+    const maxY = Math.max(0, stageH - h);
+
+    let x = 0, y = 0;
+    for (let attempt = 0; attempt < 120; attempt++) {
+      x = rand(0, maxX);
+      y = rand(0, maxY);
+      const clash = bodies.some((b) =>
+        x < b.x + b.w + 24 && x + w + 24 > b.x && y < b.y + b.h + 24 && y + h + 24 > b.y
+      );
+      if (!clash) break;
+    }
+
+    // 角度は0〜360°の完全ランダム（そのあと壁と平行すぎる場合だけ補正）
+    const speed = rand(SPEED_MIN, SPEED_MAX);
+    const angle = Math.random() * Math.PI * 2;
+    const ci = i % PALETTE.length;
+
+    bodies.push({
+      el, x, y, w, h,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      ci,
+      held: false,
+      lastWallX: -9999,
+      lastWallY: -9999,
+    });
+
+    normalize(bodies[bodies.length - 1]);
+    el.style.color = PALETTE[ci];
+    el.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
+  }
+};
+
+// --- 角度と速さを整える ---
+//   ・壁とほぼ平行なまま往復し続けるのを防ぐ（最低8°は傾ける）
+//   ・文字同士の衝突で速度を交換すると速さがばらつくので、設定範囲に収め直す
+const normalize = (b) => {
+  const raw = Math.hypot(b.vx, b.vy) || 1;
+  const sp = Math.min(Math.max(raw, SPEED_MIN), SPEED_MAX);
+  if (Math.abs(b.vy) < raw * MIN_AXIS) b.vy = (b.vy >= 0 ? 1 : -1) * raw * MIN_AXIS;
+  if (Math.abs(b.vx) < raw * MIN_AXIS) b.vx = (b.vx >= 0 ? 1 : -1) * raw * MIN_AXIS;
+  const norm = Math.hypot(b.vx, b.vy) || 1;
+  b.vx = (b.vx / norm) * sp;
+  b.vy = (b.vy / norm) * sp;
+};
+
+// --- 反射のたびに進行方向を少しだけ回して、軌道が固定されないようにする ---
+const jitter = (b) => {
+  const a = (Math.random() * 2 - 1) * JITTER;
+  const cos = Math.cos(a);
+  const sin = Math.sin(a);
+  const vx = b.vx * cos - b.vy * sin;
+  const vy = b.vx * sin + b.vy * cos;
+  b.vx = vx;
+  b.vy = vy;
+  normalize(b);
+};
+
+// --- 反射のたびに色を送る ---
+const shiftColor = (b) => {
+  b.ci = (b.ci + 1) % PALETTE.length;
+  b.el.style.color = PALETTE[b.ci];
+};
+
+const triggerCorner = () => {
+  cornerHits.value++;
+  flashing.value = true;
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => { flashing.value = false; }, 520);
+};
+
+// --- メインループ ---
+const step = (now) => {
+  const dt = Math.min((now - lastTime) / 1000, 0.05); // タブ復帰時の飛びを抑える
+  lastTime = now;
+
+  for (const b of bodies) {
+    if (b.held) continue;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+
+    let bouncedX = false;
+    let bouncedY = false;
+
+    if (b.x <= 0)                  { b.x = 0;                  b.vx = Math.abs(b.vx);  bouncedX = true; }
+    else if (b.x + b.w >= stageW)  { b.x = stageW - b.w;       b.vx = -Math.abs(b.vx); bouncedX = true; }
+    if (b.y <= 0)                  { b.y = 0;                  b.vy = Math.abs(b.vy);  bouncedY = true; }
+    else if (b.y + b.h >= stageH)  { b.y = stageH - b.h;       b.vy = -Math.abs(b.vy); bouncedY = true; }
+
+    if (bouncedX) b.lastWallX = now;
+    if (bouncedY) b.lastWallY = now;
+    if (bouncedX || bouncedY) { shiftColor(b); jitter(b); }
+
+    // 縦と横の反射がほぼ同時 = 角に当たった
+    if ((bouncedX || bouncedY) && Math.abs(b.lastWallX - b.lastWallY) < CORNER_WINDOW) {
+      b.lastWallX = -9999;
+      b.lastWallY = -9999;
+      triggerCorner();
+    }
+  }
+
+  // --- 文字同士の衝突（重なりが浅い軸で押し戻して速度を交換）---
+  for (let i = 0; i < bodies.length; i++) {
+    for (let j = i + 1; j < bodies.length; j++) {
+      const a = bodies[i];
+      const c = bodies[j];
+      const ox = Math.min(a.x + a.w, c.x + c.w) - Math.max(a.x, c.x);
+      const oy = Math.min(a.y + a.h, c.y + c.h) - Math.max(a.y, c.y);
+      if (ox <= 0 || oy <= 0) continue;
+
+      if (ox < oy) {
+        const push = (ox / 2) * (a.x < c.x ? -1 : 1);
+        if (!a.held) a.x += push;
+        if (!c.held) c.x -= push;
+        const tmp = a.vx; a.vx = c.vx; c.vx = tmp;
+      } else {
+        const push = (oy / 2) * (a.y < c.y ? -1 : 1);
+        if (!a.held) a.y += push;
+        if (!c.held) c.y -= push;
+        const tmp = a.vy; a.vy = c.vy; c.vy = tmp;
+      }
+      shiftColor(a); jitter(a);
+      shiftColor(c); jitter(c);
+    }
+  }
+
+  for (const b of bodies) {
+    b.el.style.transform = 'translate3d(' + b.x + 'px,' + b.y + 'px,0)';
+  }
+
+  rafId = requestAnimationFrame(step);
+};
+
+// --- ホバー中はその文字だけ止める（クリックしやすくするため）---
+const hold = (index, on) => {
+  const b = bodies[index];
+  if (b) b.held = on;
+};
+
+const start = () => {
+  if (rafId !== null || reducedMotion()) return;
+  lastTime = performance.now();
+  rafId = requestAnimationFrame(step);
+};
+
+const stop = () => {
+  if (rafId !== null) cancelAnimationFrame(rafId);
+  rafId = null;
+};
+
+// --- リサイズ：ステージ寸法を測り直して枠外に出た文字を戻す ---
+const onResize = () => {
+  const stage = stageEl.value;
+  if (!stage) return;
+  stageW = stage.clientWidth;
+  stageH = stage.clientHeight;
+  for (const b of bodies) {
+    b.w = b.el.offsetWidth;
+    b.h = b.el.offsetHeight;
+    b.x = Math.min(Math.max(b.x, 0), Math.max(0, stageW - b.w));
+    b.y = Math.min(Math.max(b.y, 0), Math.max(0, stageH - b.h));
+    b.el.style.transform = 'translate3d(' + b.x + 'px,' + b.y + 'px,0)';
+  }
+};
+
+// --- タブが非表示の間は止めておく ---
+const onVisibility = () => {
+  if (document.hidden) stop();
+  else start();
+};
+
+onMounted(async () => {
+  await nextTick();
+  // Webフォントの読み込み後に測らないと幅がずれる
+  if (document.fonts && document.fonts.ready) {
+    try { await document.fonts.ready; } catch (e) { /* 未対応ブラウザは無視 */ }
+  }
+  layout();
+  start();
+  window.addEventListener('resize', onResize);
+  document.addEventListener('visibilitychange', onVisibility);
+});
+
+onBeforeUnmount(() => {
+  stop();
+  clearTimeout(flashTimer);
+  window.removeEventListener('resize', onResize);
+  document.removeEventListener('visibilitychange', onVisibility);
+});
+
+// 言語が変わると文字幅が変わるので測り直す
+watch(locale, async () => {
+  await nextTick();
+  if (document.fonts && document.fonts.ready) {
+    try { await document.fonts.ready; } catch (e) { /* 無視 */ }
+  }
+  onResize();
 });
 </script>
 
@@ -198,6 +426,40 @@ onMounted(() => {
   to { transform: scaleY(0); }
 }
 
+/* ===== コーナーヒットの閃光 ===== */
+.corner-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(255, 250, 235, 0.16) 0%, rgba(201, 180, 146, 0.10) 45%, transparent 75%);
+  box-shadow: inset 0 0 120px rgba(201, 180, 146, 0.5);
+  transition: opacity 0.45s ease;
+}
+.corner-flash.is-on {
+  opacity: 1;
+  transition: opacity 0.06s ease;
+}
+
+/* ===== コーナーヒットのカウンター ===== */
+.corner-counter {
+  position: absolute;
+  left: 50%;
+  top: 30px;              /* 下辺は frame-label が埋まっているので上中央に置く */
+  transform: translateX(-50%);
+  z-index: 7;
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.62rem;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: #c9b492;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.counter-enter-active { transition: opacity 0.6s ease; }
+.counter-enter-from   { opacity: 0; }
+
 /* ===== フレームラベル ===== */
 .frame-label {
   position: absolute;
@@ -228,7 +490,7 @@ onMounted(() => {
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* ===== ナビゲーション ===== */
+/* ===== 漂うナビゲーション ===== */
 .nav-links {
   position: absolute;
   inset: 0;
@@ -237,6 +499,8 @@ onMounted(() => {
 
 .nav-item {
   position: absolute;
+  top: 0;
+  left: 0;
   color: #f5f2ea;
   font-family: 'Cinzel', 'Georgia', 'Times New Roman', serif;
   font-weight: 500;
@@ -244,22 +508,29 @@ onMounted(() => {
   letter-spacing: 0.02em;
   text-decoration: none;
   line-height: 1;
+  white-space: nowrap;
   opacity: 0;
-  animation: fadeInUp 1.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  transition: color 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-              letter-spacing 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-              text-shadow 0.5s ease;
+  will-change: transform;
+  animation: driftIn 1.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  /* transform はJSが毎フレーム書き換えるのでtransitionには含めない */
+  transition: text-shadow 0.5s ease, opacity 0.4s ease;
   text-shadow: 0 2px 30px rgba(0, 0, 0, 0.6);
 }
 .nav-item:hover {
-  color: #c9b492;
-  letter-spacing: 0.06em;
-  text-shadow: 0 0 40px rgba(201, 180, 146, 0.35);
+  text-shadow: 0 0 46px rgba(201, 180, 146, 0.55), 0 2px 30px rgba(0, 0, 0, 0.6);
 }
 
-@keyframes fadeInUp {
-  from { opacity: 0; filter: blur(10px); transform: rotate(var(--r, 0deg)) translateY(20px); }
-  to   { opacity: 1; filter: blur(0);    transform: rotate(var(--r, 0deg)) translateY(0); }
+/* 日本語表示のときだけ、カタカナ＋昭和レトロな明朝（活版のかすれを再現した書体） */
+.is-ja .nav-item {
+  font-family: 'Zen Antique', 'Cinzel', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  font-weight: 400;
+  font-size: min(62px, 5.4vw);
+  letter-spacing: 0.1em;
+}
+
+@keyframes driftIn {
+  from { opacity: 0; filter: blur(10px); }
+  to   { opacity: 1; filter: blur(0); }
 }
 
 /* ===== グリッド線（開幕に合わせて描画）===== */
@@ -287,18 +558,21 @@ onMounted(() => {
 @keyframes drawH { to { transform: scaleX(1); } }
 
 @media (max-width: 768px) {
-  /* font-sizeはJSの配置計算と同じ min(80px, 6.5vw) のままにして重なりを防ぐ */
+  .nav-item    { font-size: min(46px, 9vw); }
+  .is-ja .nav-item { font-size: min(38px, 7.6vw); }
   .frame-label { font-size: 0.55rem; letter-spacing: 0.25em; }
   .frame-tl { top: 22px; left: 20px; }
   .frame-bl { bottom: 20px; left: 20px; }
   .frame-br { bottom: 20px; right: 20px; }
   .lang-corner { top: 18px; right: 20px; }
+  .corner-counter { top: 22px; font-size: 0.5rem; letter-spacing: 0.24em; }
 }
 
-/* モーション控えめ設定への配慮 */
+/* モーション控えめ設定への配慮：漂う動きを止め、その場に静止させる */
 @media (prefers-reduced-motion: reduce) {
   .bg-video-wrap, .grain { animation: none; }
   .letterbox { display: none; }
+  .corner-flash { display: none; }
   .nav-item, .frame-label, .lang-corner, .v-line, .h-line {
     animation-duration: 0.01s;
     animation-delay: 0s;
