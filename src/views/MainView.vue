@@ -282,15 +282,15 @@ const works = ref([
     description: 'Album (2024) — 5 Songs'
   },
   // --- Cover art作品はこの形式で追加（imageに画像パス、クリックで拡大表示されます） ---
-  // {
-  //   id: 12,
-  //   title: '作品タイトル',
-  //   category: 'CoverArt',
-  //   image: '/coverart/sample.jpg',  // public/coverart/ に画像を置く場合
-  //   videoSrc: null,
-  //   vimeoSrc: null,
-  //   description: '説明文（クライアント名や年など）'
-  // },
+  {
+    id: 12,
+    title: 'Life is vacation - Fei_, Tenchi, Haluya shun',
+    category: 'CoverArt',
+    image: '/coverart/life-is-vacation.jpg',
+    videoSrc: null,
+    vimeoSrc: null,
+    description: 'Artwork: Tenchi Sotozaki / 2024'
+  },
 ]);
 
 // クリック時の挙動: Vimeo/埋め込みプレイヤー/Cover artはモーダル、外部リンクのみなら新規タブ
