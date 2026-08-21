@@ -291,6 +291,51 @@ const works = ref([
     vimeoSrc: null,
     description: 'Artwork: Tenchi Sotozaki / 2024'
   },
+  {
+    id: 13,
+    title: 'Tenchi - 『Negative mind』',
+    category: 'CoverArt',
+    image: 'https://www.tunecore.co.jp/s3pna/tcj-image-production/u120081/r1616630/itd1616630.png',
+    videoSrc: null,
+    vimeoSrc: null,
+    description: 'Artwork: Tenchi Sotozaki / 2026'
+  },
+  {
+    id: 14,
+    title: 'Tenchi - 『Just another day kara』',
+    category: 'CoverArt',
+    image: 'https://www.tunecore.co.jp/s3pna/tcj-image-production/u120081/r1372908/itd1372908.png',
+    videoSrc: null,
+    vimeoSrc: null,
+    description: 'Artwork: Tenchi Sotozaki / 2025'
+  },
+  {
+    id: 15,
+    title: 'Tenchi - 『Born to die』',
+    category: 'CoverArt',
+    image: 'https://www.tunecore.co.jp/s3pna/tcj-image-production/u120081/r1310302/itd1310302.png',
+    videoSrc: null,
+    vimeoSrc: null,
+    description: 'Artwork: Tenchi Sotozaki / 2025'
+  },
+  {
+    id: 16,
+    title: 'Tenchi - 『KEEP ON MOVE』',
+    category: 'CoverArt',
+    image: 'https://www.tunecore.co.jp/s3pna/tcj-image-production/u120081/r1266064/itd1266064.png',
+    videoSrc: null,
+    vimeoSrc: null,
+    description: 'Artwork: Tenchi & Tenchi Sotozaki / 2024'
+  },
+  {
+    id: 17,
+    title: 'Fei_ - 『Sky Walker (feat. timmy dio & KOHSHINOMIYA)』',
+    category: 'CoverArt',
+    image: '/coverart/sky-walker.jpg',
+    videoSrc: null,
+    vimeoSrc: null,
+    description: 'Artwork: Tenchi Sotozaki / 2024'
+  },
 ]);
 
 // クリック時の挙動: Vimeo/埋め込みプレイヤー/Cover artはモーダル、外部リンクのみなら新規タブ
