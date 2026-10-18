@@ -65,7 +65,7 @@ import LangSwitch from '../components/LangSwitch.vue';
 
 const activities = [
   { no: 'Ⅰ', to: '/works?category=Movie',     titleKey: 'profile.act1Title', descKey: 'profile.act1Desc' },
-  { no: 'Ⅱ', to: '/works?category=WebDesign', titleKey: 'profile.act2Title', descKey: 'profile.act2Desc' },
+  { no: 'Ⅱ', to: '/works?category=Live',      titleKey: 'profile.act2Title', descKey: 'profile.act2Desc' },
   { no: 'Ⅲ', to: '/works?category=CoverArt',  titleKey: 'profile.act3Title', descKey: 'profile.act3Desc' },
   { no: 'Ⅳ', to: '/works?category=Music',     titleKey: 'profile.act4Title', descKey: 'profile.act4Desc' },
 ];

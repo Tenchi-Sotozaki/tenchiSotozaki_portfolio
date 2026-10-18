@@ -105,6 +105,7 @@
               :src="work.image"
               :alt="work.title"
               loading="lazy"
+              @error="onThumbError"
               :class="{ 'is-hidden': hoveredId === work.id && work.videoSrc }"
             />
 
@@ -152,18 +153,22 @@ import { t, tv } from '../i18n';
 import LangSwitch from '../components/LangSwitch.vue';
 
 const route = useRoute();
-const currentCategory = ref(route.query.category || 'All');
-const hoveredId = ref(null);
-const modalWork = ref(null);
 
 // 表示名は src/locales.js の works.categories から引きます
 const categories = [
   { key: 'All' },
   { key: 'Movie' },
+  { key: 'Live' },
   { key: 'Music' },
   { key: 'CoverArt' },
-  { key: 'WebDesign' },
 ];
+
+// 廃止したカテゴリ（旧 WebDesign など）のURLで来ても空振りしないよう All に寄せる
+const validCategory = (key) => (categories.some((c) => c.key === key) ? key : 'All');
+
+const currentCategory = ref(validCategory(route.query.category));
+const hoveredId = ref(null);
+const modalWork = ref(null);
 
 // カテゴリキー → 表示名（辞書から引く）
 const catLabel = (key) => t('works.categories.' + key);
@@ -220,6 +225,24 @@ const works = ref([
     youtubeSrc: 'https://www.youtube.com/embed/hzZbQwQEOpI?rel=0&modestbranding=1&playsinline=1',
     linkUrl: 'https://youtu.be/hzZbQwQEOpI',
     description: 'Director & Editor: Einosuke & Tenchi Sotozaki'
+  },
+  {
+    id: 20,
+    title: 'Killer - テキパキ',
+    category: 'Movie',
+    image: 'https://vumbnail.com/1236994869.jpg',
+    videoSrc: null,
+    vimeoSrc: 'https://player.vimeo.com/video/1236994869?title=0&byline=0&portrait=0&badge=0&autopause=0&player_id=0&app_id=58479',
+    description: 'Director & Editor: Tenchi Sotozaki / Camera Assistant: Einosuke'
+  },
+  {
+    id: 21,
+    title: 'Floating Dance Floor @ BLUE BAR 9.11',
+    category: 'Live',
+    image: 'https://vumbnail.com/1236991772.jpg',
+    videoSrc: null,
+    vimeoSrc: 'https://player.vimeo.com/video/1236991772?title=0&byline=0&portrait=0&badge=0&autopause=0&player_id=0&app_id=58479',
+    description: 'Edited by Tenchi Sotozaki / with FELINE & MITAYO'
   },
   // {
   //   id: 5,
@@ -366,6 +389,15 @@ const works = ref([
     description: 'Artwork: Tenchi Sotozaki / 2025'
   },
 ]);
+
+// YouTubeは動画によっては maxresdefault.jpg が存在しないので hqdefault.jpg に逃がす
+// （hqdefault は4:3だが object-fit:cover でちょうど上下の黒帯が切り落とされる）
+const onThumbError = (e) => {
+  const img = e.target;
+  if (img.src.includes('/maxresdefault.jpg')) {
+    img.src = img.src.replace('/maxresdefault.jpg', '/hqdefault.jpg');
+  }
+};
 
 // クリック時の挙動: Vimeo/埋め込みプレイヤー/Cover artはモーダル、外部リンクのみなら新規タブ
 const openWork = (work) => {
