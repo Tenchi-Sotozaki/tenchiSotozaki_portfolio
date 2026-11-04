@@ -176,6 +176,17 @@ const catLabel = (key) => t('works.categories.' + key);
 // 作品データ（動画URLと説明文を追加）
 const works = ref([
   {
+    id: 22,
+    title: 'REGALDNAGARE - Hero\'s Sword',
+    category: 'Movie',
+    image: 'https://i.ytimg.com/vi/j2_mkYoZPb8/maxresdefault.jpg',
+    videoSrc: null,
+    vimeoSrc: null,
+    youtubeSrc: 'https://www.youtube.com/embed/j2_mkYoZPb8?rel=0&modestbranding=1&playsinline=1',
+    linkUrl: 'https://youtu.be/j2_mkYoZPb8',
+    description: 'Director & Editor: Tenchi Sotozaki\nListen / Stream: https://linkco.re/yUTnCnE5'
+  },
+  {
     id: 1,
     title: 'FEI THE ADEPT - WATTER FALL',
     category: 'Movie',
