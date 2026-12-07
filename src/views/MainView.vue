@@ -179,7 +179,7 @@ const works = ref([
     id: 23,
     title: 'HellsOva - EE!!',
     category: 'Movie',
-    image: 'https://i.ytimg.com/vi/Q8LcUWSqRi0/maxresdefault.jpg',
+    image: 'https://i.ytimg.com/vi/Q8LcUWSqRi0/sddefault.jpg',
     videoSrc: null,
     vimeoSrc: null,
     youtubeSrc: 'https://www.youtube.com/embed/Q8LcUWSqRi0?rel=0&modestbranding=1&playsinline=1',
