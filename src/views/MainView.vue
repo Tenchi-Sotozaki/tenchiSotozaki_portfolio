@@ -184,7 +184,7 @@ const works = ref([
     vimeoSrc: null,
     youtubeSrc: 'https://www.youtube.com/embed/Q8LcUWSqRi0?rel=0&modestbranding=1&playsinline=1',
     linkUrl: 'https://youtu.be/Q8LcUWSqRi0',
-    description: 'Director & Editor: Tenchi Sotozaki'
+    description: 'Director & Editor: Tenchi Sotozaki / Camera Assistant: Einosuke'
   },
   {
     id: 22,
