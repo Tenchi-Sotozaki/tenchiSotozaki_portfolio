@@ -176,6 +176,17 @@ const catLabel = (key) => t('works.categories.' + key);
 // 作品データ（動画URLと説明文を追加）
 const works = ref([
   {
+    id: 23,
+    title: 'HellsOva - EE!!',
+    category: 'Movie',
+    image: 'https://i.ytimg.com/vi/Q8LcUWSqRi0/maxresdefault.jpg',
+    videoSrc: null,
+    vimeoSrc: null,
+    youtubeSrc: 'https://www.youtube.com/embed/Q8LcUWSqRi0?rel=0&modestbranding=1&playsinline=1',
+    linkUrl: 'https://youtu.be/Q8LcUWSqRi0',
+    description: 'Director & Editor: Tenchi Sotozaki'
+  },
+  {
     id: 22,
     title: 'REGALDNAGARE - Hero\'s Sword',
     category: 'Movie',
